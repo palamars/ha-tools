@@ -1,0 +1,38 @@
+name: "Nexterm Experimental"
+description: "Open-source server management portal for SSH, SFTP, RDP, and VNC"
+version: "1.2.2-beta.1"
+slug: "nexterm"
+url: "https://github.com/gnmyt/Nexterm"
+
+arch:
+  - amd64
+  - aarch64
+
+startup: application
+boot: auto
+
+legacy: true
+
+ports:
+  6989/tcp: 6989
+
+ports_description:
+  6989/tcp: "Nexterm web interface and mobile app API"
+
+webui: "http://[HOST]:[PORT:6989]"
+watchdog: "tcp://[HOST]:[PORT:6989]"
+
+map:
+  - type: data
+    read_only: false
+    path: /app/data
+
+environment:
+  SERVER_PORT: "6989"
+  NODE_ENV: "production"
+  LOG_LEVEL: "system"
+
+backup: cold
+
+options: {}
+schema: false

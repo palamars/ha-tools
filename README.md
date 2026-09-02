@@ -4,6 +4,14 @@ Public Home Assistant add-on repository maintained by palamars.
 
 ## Available add-ons
 
+### Nexterm Experimental
+
+An experimental Home Assistant wrapper for the official [Nexterm](https://github.com/gnmyt/Nexterm) All-In-One container. Nexterm provides SSH, SFTP, RDP, and VNC access, a centralized host list, encrypted credential storage, and an official Android client.
+
+Current add-on version: **1.2.2-beta.1** (upstream **1.2.2-BETA**).
+
+The wrapper generates a unique encryption key on first start and keeps it with the Nexterm database in the Home Assistant app data directory. A direct port is exposed for the Android client and reverse proxies; Home Assistant Ingress is intentionally not enabled.
+
 ### Termix
 
 A lightweight Home Assistant wrapper for the official [Termix](https://github.com/Termix-SSH/Termix) container. It provides a self-hosted SSH/SFTP web portal with a shared host list and encrypted credential storage.
@@ -33,6 +41,8 @@ Then refresh the store and install the required app.
 No real local values are stored in this repository.
 
 Termix credentials, SSH keys, its SQLite database, and encryption material are stored in the Home Assistant app data directory.
+
+Nexterm's database, logs, and generated encryption key are likewise stored in its own Home Assistant app data directory.
 
 For InfluxDB MCP, configure sensitive values only in Home Assistant app options. OAuth access tokens are created at runtime in `/data/oauth_tokens.json`.
 
