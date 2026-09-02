@@ -1,0 +1,38 @@
+name: "Termix"
+description: "Self-hosted SSH terminal and host manager"
+version: "2.7.1"
+slug: "termix"
+url: "https://github.com/Termix-SSH/Termix"
+
+arch:
+  - amd64
+  - aarch64
+
+startup: application
+boot: auto
+
+image: "ghcr.io/lukegus/termix"
+legacy: true
+
+ports:
+  8080/tcp: 8080
+
+ports_description:
+  8080/tcp: "Termix web interface"
+
+webui: "http://[HOST]:[PORT:8080]"
+watchdog: "tcp://[HOST]:[PORT:8080]"
+
+map:
+  - type: data
+    read_only: false
+    path: /app/data
+
+environment:
+  PORT: "8080"
+  ENABLE_TELEMETRY: "false"
+
+backup: cold
+
+options: {}
+schema: false
