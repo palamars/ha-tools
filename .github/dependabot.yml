@@ -1,0 +1,22 @@
+version: 2
+
+updates:
+  - package-ecosystem: "docker"
+    directory: "/nexterm"
+
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Europe/Kyiv"
+
+    cooldown:
+      default-days: 7
+
+    open-pull-requests-limit: 1
+
+    assignees:
+      - "palamars"
+
+    commit-message:
+      prefix: "deps(nexterm)"
