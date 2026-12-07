@@ -1,4 +1,4 @@
-FROM nexterm/aio:1.2.2-BETA
+FROM nexterm/aio:1.2.3-BETA
 
 COPY run.sh /run-nexterm.sh
 RUN chmod 0755 /run-nexterm.sh
