@@ -12,6 +12,27 @@ function duration(ms){
   const m=Math.round(ms/60000);
   return [m>=60?Math.floor(m/60)+" ч":"",m%60?m%60+" мин":""].filter(Boolean).join(" ")||"0 мин";
 }
+// Address-level reports are independent of the group's calendar.
+function emergencyReport(hass, cfg, now){
+  const match=cfg.entity.match(/^calendar\.(.+)_(?:outage_schedule|last_known_schedule_view_only)$/);
+  const prefix=match ? "sensor."+match[1]+"_" : "";
+  const get=(option,suffix)=>hass.states[cfg[option] || (prefix && prefix+suffix)]?.state;
+  if(get("status_entity","outage_status")!=="emergency")return null;
+  const start=Date.parse(get("start_entity","outage_start"));
+  const end=Date.parse(get("end_entity","outage_end"));
+  const today=parts(now).date;
+  const stamp=t=>{
+    const p=parts(t);
+    if(p.date===today)return p.time;
+    const d=new Date(p.date);
+    return String(d.getUTCDate()).padStart(2,"0")+"."+String(d.getUTCMonth()+1).padStart(2,"0")+" "+p.time;
+  };
+  const hasStart=Number.isFinite(start)&&start<=now;
+  const validEnd=Number.isFinite(end)&&(!hasStart||end>start);
+  let label="Срок неизвестен";
+  if(validEnd)label=end>now?"Ориентир ≈ "+stamp(end):"Срок истёк · "+stamp(end);
+  return {label,from:hasStart?start:null,to:validEnd&&end>now?end:now};
+}
 class OutageStrip extends HTMLElement {
   static getConfigElement(){return document.createElement("outage-strip-editor")}
   static getStubConfig(hass){
@@ -23,6 +44,11 @@ class OutageStrip extends HTMLElement {
     this.attachShadow({mode:"open"}).innerHTML=`
     <style>
     ha-card{display:block;padding:10px 16px 9px;font:13px var(--primary-font-family,Roboto,sans-serif);font-variant-numeric:tabular-nums;color:var(--primary-text-color,#202124)}
+    aside:not([hidden]){display:flex;justify-content:space-between;gap:4px;align-items:center;font-weight:600;min-height:20px}
+    aside strong{text-align:right;color:var(--primary-text-color);font-size:12px}
+    aside em{font-style:normal;white-space:nowrap;background:#b92332;color:white;border-radius:4px;padding:1px 5px;font-size:12px}
+    ha-card:has(aside:not([hidden])){padding-block:6px}
+    .repair{position:absolute;inset:2px 0 auto;height:6px;background:#e53946;border-radius:3px;pointer-events:none}
     header{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:18px}
     span{color:var(--secondary-text-color,#65717c);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
     b{white-space:nowrap;font-weight:600}
@@ -39,7 +65,9 @@ class OutageStrip extends HTMLElement {
     footer span{position:absolute;transform:translateX(-50%)}
     footer span:first-child{transform:none}footer span:last-child{transform:translateX(-100%)}
     </style>
-    <ha-card><header><span>Сегодня</span><b>Загрузка…</b></header><section></section><footer></footer></ha-card>`;
+    <ha-card><aside hidden role="status"><em>Авария ДТЕК</em><strong></strong></aside><header><span>Сегодня</span><b>Загрузка…</b></header><section></section><footer></footer></ha-card>`;
+    this.repair=document.createElement("div");
+    this.repair.className="repair";
     this.$=s=>this.shadowRoot.querySelector(s);
     this.seq=0;
   }
@@ -55,6 +83,7 @@ class OutageStrip extends HTMLElement {
   tick(){
     if(!this.isConnected||!this.h||!this.cfg)return;
     const id=this.cfg.entity, state=this.h.states[id],now=Date.now(),date=parts(now).date;
+    this.showReport(now);
     const key=[id,date,state?.last_updated,state?.state,Math.floor(now/300000)].join("/");
     if(this.key===key){
       if(this.events&&this.minute!==Math.floor(now/60000))this.highlight();
@@ -74,8 +103,29 @@ class OutageStrip extends HTMLElement {
       this.events=events;this.draw();
     }).catch(()=>{if(seq===this.seq)this.message("Ошибка загрузки")});
   }
+  showReport(now){
+    const report=emergencyReport(this.h,this.cfg,now);
+    const box=this.$("aside");
+    const changed=box.hidden===Boolean(report);
+    if(changed)box.hidden=!report;
+    if(changed&&this.events)this.highlight();
+    if(!report){this.repair.remove();return}
+    const overlap=this.events?.find(e=>e.a<=report.to&&report.to<e.b&&report.to>now);
+    const text=this.$("strong");
+    if(overlap){
+      const until=overlap.b===this.end?"24:00":parts(overlap.b).time;
+      report.label=report.label.replace("Ориентир ","")+" · график до "+until;
+    }
+    if(text.textContent!==report.label)text.textContent=report.label;
+    if(!this.events||report.from===null||report.to<=this.start||report.from>=report.to){
+      this.repair.remove();return;
+    }
+    this.repair.style.left=this.pos(report.from);
+    this.repair.style.width="calc("+this.pos(report.to)+" - "+this.pos(report.from)+")";
+    if(!this.repair.parentNode)this.$("section").insertBefore(this.repair,this.$("i"));
+  }
   message(t){
-    this.events=null;this.$("section").replaceChildren();this.$("footer").replaceChildren();
+    this.events=null;this.$("section").replaceChildren();this.showReport(Date.now());this.$("footer").replaceChildren();
     this.$("span").textContent=this.cfg.title||"Сегодня";this.$("b").textContent=t;
   }
   pos(t){return 100*Math.min(1,Math.max(0,(t-this.start)/(this.end-this.start)))+"%"}
@@ -95,7 +145,7 @@ class OutageStrip extends HTMLElement {
       btn.onclick=()=>{this.pick=this.pick===e.a?null:e.a;this.highlight()};
       row.append(btn);e.btn=btn;
     }
-    row.append(document.createElement("i"));this.highlight();
+    row.append(document.createElement("i"));this.highlight();this.showReport(Date.now());
   }
   label(t,v){const s=document.createElement("span");s.textContent=v;s.style.left=this.pos(t);this.$("footer").append(s)}
   highlight(){
@@ -105,7 +155,7 @@ class OutageStrip extends HTMLElement {
     const e=chosen||this.events.find(e=>e.b>now)||this.events.at(-1);
     for(const item of this.events)item.btn.setAttribute("aria-pressed",String(item===e));
     const status=chosen?"Выбрано":e.b<=now?"Завершено":e.a<=now?"По графику сейчас":"Ближайшее";
-    this.$("span").textContent=(this.cfg.title?this.cfg.title+" · ":"")+(this.calendarId.includes("last_known")?"Копия":status);
+    this.$("span").textContent=(this.cfg.title?this.cfg.title+" · ":"")+(this.calendarId.includes("last_known")?"Копия":!this.$("aside").hidden&&!chosen?"График группы":status);
     this.$("b").textContent=e.label;
   }
 }
