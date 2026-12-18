@@ -2,6 +2,26 @@
 
 Public Home Assistant add-on repository maintained by palamars.
 
+## Dashboard cards
+
+### Outage Strip
+
+A compact daily timeline for a calendar of planned power outages. The orange marker shows the current time in Kyiv. Tap an interval to see its start, end and duration. Tap it again to return to the current or next interval. An empty calendar does not confirm that power is available.
+
+1. In Home Assistant 2026.11 or later open **Settings → Marketplace → Add from link** and enter `palamars/ha-tools`. Choose **Dashboard** if prompted. The Apps store below is for the separate server apps.
+2. Install **HA Tools — Outage Strip** and reload the dashboard. If migrating from a manual install, remove the old dashboard resource pointing at `/local/outage-strip.js` before reloading.
+3. Edit a dashboard, add **Outage Strip**, select the planned outage calendar and optionally set a title. Use one card per location.
+
+Optional YAML example (replace the example entity):
+
+```yaml
+type: custom:outage-strip
+entity: calendar.example_outage_schedule
+title: Home
+```
+
+Every timed event in that calendar is treated as an outage. The card reads today's events from Home Assistant when opened, when the calendar state changes and every five minutes while displayed. It does not contact the grid operator directly.
+
 ## Available add-ons
 
 ### Nexterm Experimental
