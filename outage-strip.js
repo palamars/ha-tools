@@ -27,12 +27,13 @@ class OutageStrip extends HTMLElement {
     span{color:var(--secondary-text-color,#65717c);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
     b{white-space:nowrap;font-weight:600}
     section{position:relative;height:39px}
-    article{position:absolute;inset:10px 0;background:#94a3b834;border-radius:5px;overflow:hidden}
+    article{position:absolute;inset:10px 0;background:#ffe39a;box-shadow:inset 0 0 0 1px #82570033;border-radius:5px;overflow:hidden}
     button{position:absolute;top:0;height:100%;border:0;background:transparent;padding:0;cursor:pointer;touch-action:manipulation}
-    button:before{content:"";position:absolute;inset:10px 0;background:var(--off-color,#637384);border-radius:4px}
-    button[aria-pressed=true]:before,button:hover:before{background:var(--primary-color,#0284ad)}
+    button:before{content:"";position:absolute;inset:10px 0;background:#354052;border-radius:3px}
+    button[aria-pressed=true]:before{box-shadow:inset 0 0 0 2px #38cced}
+    @media (hover:hover){button:hover:before{box-shadow:inset 0 0 0 2px #8de8ff}}
     button:focus-visible{outline:2px solid var(--primary-color,#0284ad)}
-    i{position:absolute;width:2px;top:5px;bottom:5px;background:#ed7324;pointer-events:none;box-shadow:0 0 0 1px var(--card-background-color,white)}
+    i{position:absolute;width:2px;top:5px;bottom:5px;background:#ed7324;pointer-events:none;box-shadow:0 0 0 1px #42250e}
     i:after{content:"";position:absolute;top:-2px;left:-2px;background:inherit;width:6px;height:6px;border-radius:50%}
     footer{position:relative;height:13px;font-size:11px}
     footer span{position:absolute;transform:translateX(-50%)}
